@@ -1,0 +1,26 @@
+{
+ "cafe": "Neighbourhood Cafe",
+ "reference_date": "2026-12-12",
+ "customers": [
+  {
+   "name": "Omar",
+   "last_visit_date": "2026-12-05",
+   "usual_gap_days": null,
+   "orders_last_90d": 1,
+   "orders_prev_90d": 0,
+   "spend_last_90d": 18,
+   "spend_prev_90d": 0,
+   "total_orders": 1
+  },
+  {
+   "name": "Ayesha",
+   "last_visit_date": "2026-12-10",
+   "usual_gap_days": 7,
+   "orders_last_90d": 12,
+   "orders_prev_90d": 11,
+   "spend_last_90d": 480,
+   "spend_prev_90d": 440,
+   "total_orders": 58
+  }
+ ]
+}
