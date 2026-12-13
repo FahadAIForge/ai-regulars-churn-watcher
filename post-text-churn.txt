@@ -1,0 +1,38 @@
+Your best regular hasn't been in for 48 days.
+
+Nobody noticed — because nobody was watching.
+
+Regulars don't leave with a complaint. They leave quietly. One missed week becomes two.
+Two becomes "we should go back there sometime." And then they never do.
+
+By the time you notice the till is lighter, they're already someone else's regular.
+
+So I built the AI Regulars Churn Watcher.
+
+Every week it reads the cafe's order history and scores every regular on three things —
+how long since their last visit vs their usual gap, how their orders compare to the previous
+90 days, and how their spend compares. Pure maths. No guessing.
+
+Sara: 48 days since her last visit. Score 90/100. AT RISK.
+Bilal: 22 days, orders down from 8 to 3. Score 78. AT RISK.
+Hina: score 67. WATCH — one quiet week from the red zone.
+Ayesha: score 6. HEALTHY. Still here every week.
+Omar: one order ever. Too new to judge — so the workflow doesn't score him at all.
+
+The AI only writes the next step for the ones at risk. A personal message. A "we miss you"
+offer. A call. It never changes a score and never invents a reason.
+
+The two regulars at risk spent $590 in the previous 90 days. That's what's quietly walking
+out the door.
+
+Bain & Company research, cited by Harvard Business Review, found that keeping just 5% more
+customers can lift profits by 25% to 95% — the range varies by industry. Your regulars are
+not a loyalty card. They're the profit.
+
+The workflow flags them while there's still time to win them back.
+
+Want this watching your regulars?
+
+DM me "CHURN" and I'll show you how it works.
+
+#AIautomation #n8n #SmallBusiness #CustomerRetention #CafeBusiness #AIAgents #Automation

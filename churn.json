@@ -1,0 +1,554 @@
+{
+ "id": "RegularsChurn12",
+ "active": false,
+ "connections": {
+  "Weekly Schedule (Sat 08:00)": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Validate Batch",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Churn Check Webhook": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Validate Batch",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Validate Batch": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Normalise Customers",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Normalise Customers": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Compute Risk Scores",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Compute Risk Scores": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Route by Tier",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Flagged Customers": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "AI Winback Action",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "AI Winback Action": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Parse Winback Action",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Parse Winback Action": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Merge Actions",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Merge Actions": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Rank Customers",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Rank Customers": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Build Risk Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Build Risk Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Respond — Risk Report",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Respond — Risk Report": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Log Run Summary",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Route by Tier": {
+   "main": [
+    [
+     {
+      "index": 0,
+      "node": "Flagged Customers",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 1,
+      "node": "Flagged Customers",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 1,
+      "node": "Merge Actions",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 2,
+      "node": "Merge Actions",
+      "type": "main"
+     }
+    ],
+    [
+     {
+      "index": 2,
+      "node": "Merge Actions",
+      "type": "main"
+     }
+    ]
+   ]
+  },
+  "Groq Chat Model": {
+   "ai_languageModel": [
+    [
+     {
+      "index": 0,
+      "node": "AI Winback Action",
+      "type": "ai_languageModel"
+     }
+    ]
+   ]
+  }
+ },
+ "name": "AI Regulars Churn Watcher",
+ "nodes": [
+  {
+   "id": "664816b2-f465-4558-9b8c-83ce2647b021",
+   "name": "README Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "color": 4,
+    "content": "## AI Regulars Churn Watcher (demo - neighbourhood cafe)\nRegulars drift away quietly - no complaint, no goodbye. Every week (Schedule Trigger, Sat 08:00) or on a manual batch (Webhook POST /churn-check: {cafe, reference_date, customers:[{name, last_visit_date, usual_gap_days, orders_last_90d, orders_prev_90d, spend_last_90d, spend_prev_90d, total_orders}]}), deterministic Code scores each regular 0-100: overdue vs their OWN usual gap (capped 2x, max 40) + order drop vs previous 90 days (max 35) + spend drop vs previous 90 days (max 25). Tiers: >=70 AT RISK, 40-69 WATCH, <40 HEALTHY. Fewer than 3 orders ever = NO_HISTORY, never scored (a new customer is not churning). Switch routes by tier; AI (Groq) runs ONLY for AT RISK + WATCH and writes ONE action + short draft per customer - AI never changes a score, never invents a reason. Output: ranked risk report + revenue at stake. Nobody messaged automatically - staff review and send. Schedule runs use the demo batch until a real order-history source is connected.",
+    "height": 360,
+    "width": 640
+   }
+  },
+  {
+   "id": "0391a26a-7aac-42ac-8aef-b74860d3f703",
+   "name": "Weekly Schedule (Sat 08:00)",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    300
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 8 * * 6"
+      }
+     ]
+    }
+   },
+   "notes": "Weekly churn check, Saturday 08:00. Runs the demo batch until a real order-history source is connected."
+  },
+  {
+   "id": "f0ee15f4-cbcb-4e52-947f-469d3d15295a",
+   "name": "Churn Check Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    520
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "options": {},
+    "path": "churn-check",
+    "responseMode": "responseNode"
+   },
+   "notes": "POST a customer batch here (JSON): {cafe: 'Neighbourhood Cafe', reference_date: '2026-12-12', customers: [{name: 'Sara', last_visit_date: '2026-10-25', usual_gap_days: 14, orders_last_90d: 1, orders_prev_90d: 6, spend_last_90d: 45, spend_prev_90d: 270, total_orders: 29}, ...]}.",
+   "webhookId": "b7e2a91c-4d63-4f8a-9c15-2e6d8a3f5b70"
+  },
+  {
+   "id": "7afd1985-4c89-4b44-ae57-710a05f1bcb0",
+   "name": "Validate Batch",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const body = $json.body || $json;\n// Schedule Trigger runs carry no batch: fall back to the demo batch so the\n// weekly run is runnable as-is. In a live cafe this is where the real order\n// history would be loaded instead.\nconst DEMO_CUSTOMERS = [\n  {name: 'Ayesha', last_visit_date: '2026-12-10', usual_gap_days: 7, orders_last_90d: 12, orders_prev_90d: 11, spend_last_90d: 480, spend_prev_90d: 440, total_orders: 58},\n  {name: 'Bilal', last_visit_date: '2026-11-20', usual_gap_days: 10, orders_last_90d: 3, orders_prev_90d: 8, spend_last_90d: 120, spend_prev_90d: 320, total_orders: 34},\n  {name: 'Sara', last_visit_date: '2026-10-25', usual_gap_days: 14, orders_last_90d: 1, orders_prev_90d: 6, spend_last_90d: 45, spend_prev_90d: 270, total_orders: 29},\n  {name: 'Omar', last_visit_date: '2026-12-05', usual_gap_days: null, orders_last_90d: 1, orders_prev_90d: 0, spend_last_90d: 18, spend_prev_90d: 0, total_orders: 1},\n  {name: 'Hina', last_visit_date: '2026-11-28', usual_gap_days: 7, orders_last_90d: 5, orders_prev_90d: 9, spend_last_90d: 200, spend_prev_90d: 360, total_orders: 41}\n];\nconst cafe = (body.cafe || 'Neighbourhood Cafe').toString().trim();\nconst reference_date = (body.reference_date || '2026-12-12').toString().trim();\nconst source = Array.isArray(body.customers) ? 'webhook' : 'schedule-demo';\nconst customers = Array.isArray(body.customers) ? body.customers : DEMO_CUSTOMERS;\nif (!customers.length) throw new Error('Invalid batch: customers must be a non-empty array');\ncustomers.forEach(function(c, i) {\n  if (!c || !c.name || typeof c.name !== 'string') throw new Error('Invalid batch: customer #' + (i + 1) + ' needs a name');\n  if (!c.last_visit_date) throw new Error('Invalid batch: ' + c.name + ' needs last_visit_date');\n  if (typeof c.total_orders !== 'number') throw new Error('Invalid batch: ' + c.name + ' needs total_orders as a number');\n});\nreturn [{json: {cafe, reference_date, source, customers}}];\n"
+   }
+  },
+  {
+   "id": "7c9d2d0e-6806-4c23-96e2-dbc1f98f5a7b",
+   "name": "Normalise Customers",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    480,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nconst ref = new Date(d.reference_date + 'T00:00:00Z').getTime();\nif (isNaN(ref)) throw new Error('Invalid reference_date: ' + d.reference_date);\nconst num = function(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; };\nconst customers = d.customers.map(function(c) {\n  const last = new Date(c.last_visit_date + 'T00:00:00Z').getTime();\n  if (isNaN(last)) throw new Error('Invalid last_visit_date for ' + c.name + ': ' + c.last_visit_date);\n  return {\n    name: c.name.toString().trim(),\n    last_visit_date: c.last_visit_date,\n    days_since_last_visit: Math.round((ref - last) / 86400000),\n    usual_gap_days: num(c.usual_gap_days),\n    orders_last_90d: num(c.orders_last_90d) || 0,\n    orders_prev_90d: num(c.orders_prev_90d) || 0,\n    spend_last_90d: num(c.spend_last_90d) || 0,\n    spend_prev_90d: num(c.spend_prev_90d) || 0,\n    total_orders: c.total_orders\n  };\n});\nreturn [{json: Object.assign({}, d, {customers})}];\n"
+   }
+  },
+  {
+   "id": "27d28325-6752-4ba3-ad34-e0a81498327b",
+   "name": "Compute Risk Scores",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nfunction r2(n) { return Math.round(n * 100) / 100; }\n// Deterministic score, max 100: overdue (max 40, days vs own usual gap,\n// capped at 2x) + frequency drop vs previous 90 days (max 35) + spend drop\n// vs previous 90 days (max 25). Fewer than 3 total orders = NO_HISTORY,\n// never scored. One output item per customer so the Switch can route by tier.\nreturn d.customers.map(function(c) {\n  if (c.total_orders < 3) {\n    return {json: Object.assign({}, c, {\n      score: null, tier: 'NO_HISTORY',\n      overdue_pts: null, frequency_pts: null, spend_pts: null,\n      note: 'Too new to judge - fewer than 3 orders ever, not scored.',\n      recommended_action: null, draft_message: null\n    })};\n  }\n  const gap = (c.usual_gap_days && c.usual_gap_days > 0) ? c.usual_gap_days : 14;\n  const overdue_pts = Math.min(c.days_since_last_visit / gap, 2) * 20;\n  const frequency_pts = c.orders_prev_90d > 0 ? Math.max(0, 1 - c.orders_last_90d / c.orders_prev_90d) * 35 : 0;\n  const spend_pts = c.spend_prev_90d > 0 ? Math.max(0, 1 - c.spend_last_90d / c.spend_prev_90d) * 25 : 0;\n  const score = Math.round(overdue_pts + frequency_pts + spend_pts);\n  const tier = score >= 70 ? 'AT RISK' : (score >= 40 ? 'WATCH' : 'HEALTHY');\n  return {json: Object.assign({}, c, {\n    score: score, tier: tier,\n    overdue_pts: r2(overdue_pts), frequency_pts: r2(frequency_pts), spend_pts: r2(spend_pts),\n    note: null, recommended_action: null, draft_message: null\n  })};\n});\n"
+   }
+  },
+  {
+   "id": "d38fad53-1bfb-4e3c-ad9b-e858a9ed8b5a",
+   "name": "Route by Tier",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    960,
+    420
+   ],
+   "parameters": {
+    "mode": "rules",
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "9a449c07-1143-4039-8804-3ea6db9bcdf0",
+          "leftValue": "={{ $json.tier }}",
+          "rightValue": "AT RISK",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "AT RISK"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "9e3e258f-4af5-48bc-b70b-1d4be2d92b8d",
+          "leftValue": "={{ $json.tier }}",
+          "rightValue": "WATCH",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "WATCH"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "0369dec7-16a3-4a81-8f5f-ba239a211aed",
+          "leftValue": "={{ $json.tier }}",
+          "rightValue": "HEALTHY",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "HEALTHY"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "loose",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "8cdf5e11-eba9-491c-bf18-6240ba63fd92",
+          "leftValue": "={{ $json.tier }}",
+          "rightValue": "NO_HISTORY",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "NO_HISTORY"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": true,
+     "fallbackOutputKey": "NO_HISTORY"
+    }
+   }
+  },
+  {
+   "id": "4f8a68e4-0eaa-40dd-8c0d-f8ad63d0b5da",
+   "name": "Flagged Customers",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    1200,
+    180
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 2,
+    "options": {}
+   }
+  },
+  {
+   "id": "bf57f38b-69ad-44e2-b404-8383192ad594",
+   "name": "AI Winback Action",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3.1,
+   "position": [
+    1440,
+    180
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ '<context>You help a neighbourhood cafe win back regulars who are drifting away. The churn score and tier were decided by deterministic code - you did NOT decide them and must never change or restate them differently. Your only job is the next step for this one customer.</context>' + '<task>Return ONLY one JSON object, no markdown, no fences, no commentary, with flat keys: name, action, draft_message.</task>' + '<input>Customer: ' + $json.name + ' | Tier: ' + $json.tier + ' | Score: ' + $json.score + '/100 | Days since last visit: ' + $json.days_since_last_visit + ' (usual gap ' + $json.usual_gap_days + ' days) | Orders last 90 days: ' + $json.orders_last_90d + ' vs previous 90 days: ' + $json.orders_prev_90d + ' | Spend last 90 days: $' + $json.spend_last_90d + ' vs previous: $' + $json.spend_prev_90d + '</input>' + '<rules>name must be exactly the customer name given. action: ONE recommended next step for staff, under 25 words (a personal message, a we-miss-you offer, or a call). draft_message: a short warm message staff could send, under 45 words, addressed to the customer by name. Never invent a reason for their absence. Never invent a discount amount or percentage. Never mention scores, tiers, tracking or monitoring to the customer. Never invent a number.</rules>' }}",
+    "options": {
+     "systemMessage": "You write one winback action and a short draft message per flagged cafe regular. Return ONLY the JSON object - no markdown, no fences, no extra commentary."
+    }
+   }
+  },
+  {
+   "id": "86062c87-56a5-4955-a265-fd9e28c7c61b",
+   "name": "Parse Winback Action",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    180
+   ],
+   "parameters": {
+    "jsCode": "// AI Agent output {output: '<json>'} per flagged customer - recover the\n// action + draft and re-attach them to the scored customer (matched by\n// name, since the agent output carries no customer fields). The score and\n// tier always come from Compute Risk Scores, never from the AI.\nconst scored = $('Compute Risk Scores').all().map(function(i) { return i.json; });\nfunction textOf(raw) {\n  if (typeof raw === 'string') return raw.trim();\n  if (raw && typeof raw === 'object') return (raw.output || raw.text || raw.message || '').toString().trim();\n  return '';\n}\nlet raw = textOf($json.output);\nraw = raw.replace(/```json/gi, '').replace(/```/g, '').trim();\nlet parsed = null;\ntry { parsed = JSON.parse(raw); } catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { parsed = JSON.parse(m[0]); } catch (e2) { parsed = null; } }\n}\nconst name = parsed && parsed.name ? parsed.name.toString().trim() : null;\nconst base = scored.find(function(c) { return c.name === name; });\nif (!base) throw new Error('Winback action parse failed: AI output did not name a scored customer: ' + raw.slice(0, 200));\nconst action = parsed.action ? parsed.action.toString().trim() : '';\nconst draft = parsed.draft_message ? parsed.draft_message.toString().trim() : '';\nreturn {json: Object.assign({}, base, {\n  recommended_action: action || ('Send a personal we-miss-you message to ' + base.name + ' this week.'),\n  draft_message: draft || ('Hi ' + base.name + ', we have missed you at the cafe - hope you are well. Your usual table is waiting whenever you are next nearby.')\n})};\n",
+    "mode": "runOnceForEachItem"
+   }
+  },
+  {
+   "id": "58e95706-0ee0-419a-bd7d-4f49e3c2013a",
+   "name": "Merge Actions",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3,
+   "position": [
+    1920,
+    420
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 3,
+    "options": {}
+   }
+  },
+  {
+   "id": "7967bc95-9bfd-41bd-8b29-cc3459c6f589",
+   "name": "Rank Customers",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const meta = $('Validate Batch').first().json;\n// Merge Actions appends the flagged (with AI actions), HEALTHY and\n// NO_HISTORY branches. Dedupe by name defensively, then rank: scored\n// customers by score descending, unscored (NO_HISTORY) last.\nconst seen = {};\nconst customers = [];\n$input.all().forEach(function(i) {\n  const c = i.json;\n  if (c && c.name && !seen[c.name]) { seen[c.name] = true; customers.push(c); }\n});\nif (!customers.length) throw new Error('Rank failed: no customers reached the report');\ncustomers.sort(function(a, b) {\n  if (a.score === null && b.score === null) return a.name.localeCompare(b.name);\n  if (a.score === null) return 1;\n  if (b.score === null) return -1;\n  return b.score - a.score;\n});\ncustomers.forEach(function(c, i) { c.rank = c.score === null ? null : i + 1; });\nconst at_risk = customers.filter(function(c) { return c.tier === 'AT RISK'; });\nconst revenue_at_stake = at_risk.reduce(function(sum, c) { return sum + c.spend_prev_90d; }, 0);\nreturn [{json: {\n  cafe: meta.cafe,\n  reference_date: meta.reference_date,\n  source: meta.source,\n  customers: customers,\n  ranking: customers.map(function(c) { return c.name; }),\n  counts: {\n    at_risk: at_risk.length,\n    watch: customers.filter(function(c) { return c.tier === 'WATCH'; }).length,\n    healthy: customers.filter(function(c) { return c.tier === 'HEALTHY'; }).length,\n    no_history: customers.filter(function(c) { return c.tier === 'NO_HISTORY'; }).length\n  },\n  revenue_at_stake: revenue_at_stake\n}}];\n"
+   }
+  },
+  {
+   "id": "3ea1d726-fc44-44bc-926b-8aba239e25c7",
+   "name": "Build Risk Report",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2400,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nconst rows = d.customers.map(function(c) {\n  const score = c.score === null ? 'not scored' : c.score + '/100';\n  const action = c.recommended_action || (c.tier === 'HEALTHY' ? 'No action - still visiting as usual.' : 'No action - too new to judge.');\n  const draft = c.draft_message ? '<br><em>Draft: ' + c.draft_message + '</em>' : '';\n  return '<tr><td>' + (c.rank === null ? '-' : c.rank) + '</td><td>' + c.name + '</td><td>' + score + '</td><td>' + c.tier + '</td><td>' + c.days_since_last_visit + ' days</td><td>' + c.orders_last_90d + ' vs ' + c.orders_prev_90d + '</td><td>$' + c.spend_last_90d + ' vs $' + c.spend_prev_90d + '</td><td>' + action + draft + '</td></tr>';\n}).join('');\nconst html = '<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Regulars Churn Risk Report - ' + d.reference_date + '</title></head><body>'\n  + '<h1>Regulars Churn Risk Report</h1>'\n  + '<p>' + d.cafe + ' - ' + d.reference_date + ' | AT RISK: ' + d.counts.at_risk + ' | WATCH: ' + d.counts.watch + ' | HEALTHY: ' + d.counts.healthy + ' | NO_HISTORY: ' + d.counts.no_history + '</p>'\n  + '<p><strong>Revenue at stake: $' + d.revenue_at_stake + '</strong> (previous-90-days spend of the AT RISK regulars)</p>'\n  + '<table border=\"1\" cellpadding=\"6\"><tr><th>Rank</th><th>Customer</th><th>Score</th><th>Tier</th><th>Last visit</th><th>Orders (90d vs prev)</th><th>Spend (90d vs prev)</th><th>Recommended action</th></tr>' + rows + '</table>'\n  + '<p><small>Scores are deterministic maths: overdue vs the customer\\'s own usual gap (max 40) + order drop vs previous 90 days (max 35) + spend drop vs previous 90 days (max 25). Fewer than 3 orders ever = NO_HISTORY, never scored. AI only writes the recommended action and draft for AT RISK + WATCH customers; it never changes a score. Nobody is messaged automatically - staff review and send.</small></p>'\n  + '</body></html>';\nreturn [{json: Object.assign({}, d, {report_html: html})}];\n"
+   }
+  },
+  {
+   "id": "57527d84-83de-4e3f-a68e-2040ff82357e",
+   "name": "Respond — Risk Report",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    2640,
+    420
+   ],
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "application/json; charset=utf-8"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "19716dee-b977-49a1-a84e-7cdbf8741740",
+   "name": "Log Run Summary",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2880,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const d = $json;\nreturn [{json: {\n  logged: true,\n  cafe: d.cafe,\n  reference_date: d.reference_date,\n  source: d.source,\n  counts: d.counts,\n  revenue_at_stake: d.revenue_at_stake,\n  top_risk: d.customers.length && d.customers[0].score !== null ? (d.customers[0].name + ' ' + d.customers[0].score + ' ' + d.customers[0].tier) : 'none scored',\n  summary: 'Churn check ' + d.reference_date + ': ' + d.counts.at_risk + ' AT RISK, ' + d.counts.watch + ' WATCH, ' + d.counts.healthy + ' HEALTHY, ' + d.counts.no_history + ' NO_HISTORY. Revenue at stake $' + d.revenue_at_stake + '.'\n}}];\n"
+   }
+  },
+  {
+   "id": "597c6747-9d30-47b5-a455-639c68ab8150",
+   "name": "Groq Chat Model",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+   "typeVersion": 1,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "model": "openai/gpt-oss-120b",
+    "options": {
+     "temperature": 0.3,
+     "maxTokensToSample": 8000
+    }
+   },
+   "credentials": {
+    "groqApi": {
+     "id": "7JX1ltl0qs1xrSEY",
+     "name": "Groq account"
+    }
+   }
+  }
+ ],
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
